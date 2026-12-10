@@ -1,0 +1,35 @@
+
+#verMapaFinal {margin:10px 0 0;min-height:44px}
+#mapaFinal[hidden],#verMapaFinal[hidden]{display:none!important}
+#mapaFinal{
+ box-sizing:border-box;color:#f6f4fb;background:#141724;border:1px solid #525d7b;border-radius:22px;
+ width:min(94vw,790px);max-width:94vw;max-height:88dvh;padding:clamp(14px,3vw,28px);
+ box-shadow:0 14px 64px #000a;overflow:auto;overscroll-behavior:contain;color-scheme:dark
+}
+#mapaFinal::backdrop{background:#080a12c9}
+#mapaFinal>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#mapaFinal h2{margin:0;font-size:clamp(20px,4vw,32px);text-transform:none}
+#mapaFinal #fecharMapaFinal{min-height:44px;flex:none}
+#mapaFinal p,#mapaFinal li{line-height:1.45;overflow-wrap:anywhere}
+#mapaFinal .mapa-resultado{margin:12px 0;font-size:1.1rem}
+#mapaFinal .mapa-resultado span,#mapaFinal .mapa-nota,#mapaFinal .mapa-fonte{color:#c9cce0}
+#mapaFinal .mapa-legenda{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#mapaFinal .mapa-legenda span{border-radius:6px;padding:3px 8px;color:#0b0b12;font-weight:800;font-size:13px}
+#mapaFinal .mapa-acerto{background:#6de1b8}
+#mapaFinal .mapa-erro{background:#fc9baa}
+#mapaFinal .mapa-falta{background:repeating-linear-gradient(-45deg,#bcc6d8,#bcc6d8 5px,#98a8c4 5px,#98a8c4 8px)}
+#mapaFinal .mapa-rodada,#mapaFinal .mapa-radar{margin:8px 0;border:1px solid #434d68;border-radius:12px;background:#1c2132;padding:0}
+#mapaFinal summary{padding:12px;cursor:pointer;min-height:44px}
+#mapaFinal .mapa-rotulo{display:inline-flex;flex-wrap:wrap;column-gap:10px;max-width:96%;vertical-align:middle}
+#mapaFinal .mapa-rotulo span{color:#c9cce0}
+#mapaFinal .mapa-trilho{display:flex;height:15px;margin:10px 0 8px;background:#333b51;position:relative;border-radius:6px;overflow:hidden}
+#mapaFinal .mapa-meta{display:block;position:absolute;width:3px;height:100%;background:#fff;box-shadow:0 0 0 1px #101321;transform:translateX(-2px)}
+#mapaFinal .mapa-numeros{display:block;font-size:.88rem}
+#mapaFinal .mapa-revisao,#mapaFinal .mapa-radar>p{padding:0 12px 10px}
+#mapaFinal .mapa-radar svg{display:block;width:min(100%,340px);height:auto;margin:0 auto}
+#mapaFinal .mapa-radar svg text{fill:#fff;font:700 13px system-ui}
+#mapaFinal .mapa-radar-grade{fill:none;stroke:#8290ae;stroke-opacity:.65}
+#mapaFinal .mapa-radar-forma{fill:#70e2bf44;stroke:#70e2bf;stroke-width:2.5}
+#mapaFinal .mapa-radar-ponto{fill:#a7f6da}
+#mapaFinal .mapa-radar-legenda{padding:0 28px 12px}
+#mapaFinal :is(button,summary):focus-visible{outline:3px solid #7be9c7;outline-offset:2px}

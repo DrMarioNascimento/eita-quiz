@@ -516,8 +516,10 @@ function tick(){
     return
   }handle=requestAnimationFrame(tick)
 }
+let epocaMapaFinal=0;
 async function resolve(){
   if(!running)return;
+  const epocaMapa=epocaMapaFinal;
   running=false;
   cancelAnimationFrame(handle);
   remaining=0;
@@ -531,6 +533,8 @@ async function resolve(){
     if(selected==='own'&&s.life<=0)return;s.hits=s.members.reduce((v,name)=>v+(Number(onlineAnswers?.get(name)===quiz[index].correct)),0);s.total+=s.hits;s.answers+=s.members.length;hits+=s.hits;total+=s.members.length
   });
   const rate=total?hits/total:0,met=goalMet(hits,total);
+  const elegiveisMapa=squads.filter(s=>selected!=='own'||s.life>0).flatMap(s=>s.members);
+  const mapaRodada=window.eitaMapaFinal?.resumir({pergunta:quiz[index],participantes:elegiveisMapa,respostas:onlineAnswers,meta:goalNeeded(total),morteSubita:suddenDeath});
   let result;
   const applyResult=()=>{
     if(met){
@@ -584,6 +588,10 @@ async function resolve(){
       safe($('transition'),`Próxima pergunta em ${Math.ceil(remaining)} s`)
     }else safe($('transition'),bossLife>0&&teamLife>0?'Clique em Próxima pergunta para continuar.':'');
     window.eitaOnline?.result({bossLife,teamLife,message:result,correct:quiz[index].correct,explain:quiz[index].explain});
+    if(epocaMapa===epocaMapaFinal){
+      window.eitaMapaFinal?.registrar(mapaRodada);
+      if(bossLife<=0||teamLife<=0)window.eitaMapaFinal?.publicar({venceu:bossLife<=0,ensaio:window.eitaEnsaio?.ativo()});
+    }
     controls()
   };
   if(met){
@@ -600,6 +608,8 @@ async function resolve(){
   }
 }
 function reset(){
+  epocaMapaFinal++;
+  window.eitaMapaFinal?.limpar();
   pararAudios();
   if(partidaIniciada||!chefeAtual){partidaIniciada=false;novoChefe();}
   prepareBattleQuestions();
@@ -815,4 +825,3 @@ window.eitaGame={
   reset,
   animals:animalAvatars
 };
-
