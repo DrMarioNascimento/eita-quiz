@@ -1,5 +1,13 @@
 # Eita! — Um Quiz em Aliança
 
+## Novidade — 10 de dezembro de 2026
+
+O **Mapa final da batalha** está disponível na tela principal após vitória ou derrota. Clique em **Ver mapa final** antes de reiniciar, fechar a sala ou sair da página.
+
+- **Barras por rodada:** acertos, erros e quem ficou sem responder, em relação às pessoas que podiam jogar naquela rodada. A marca branca indica a meta. Abra uma pergunta para conferir as alternativas, o gabarito, a explicação e a fonte, quando disponíveis.
+- **Radar por assunto:** aparece se houver de 3 a 8 assuntos com pelo menos duas perguntas que receberam alguma resposta válida. Mostra a proporção de acertos entre os envios válidos. Leia o radar junto com as barras: 100% entre poucos envios não significa que a turma inteira acertou.
+- **Privacidade:** o mapa traz apenas totais da batalha atual, sem nomes, notas individuais, exportação ou histórico. Os totais ficam na memória da aba de quem conduz; o mapa não os grava no Firebase. As regras da batalha e o funcionamento de vida e energia não mudaram.
+
 ## Disponibilidade e novidades — 24 de outubro de 2026
 
 **Testes públicos abertos**, nos três endereços oficiais: [Eita!](https://eita.drmarionascimento.com.br/), [Dragon Games](https://eita.dragongames.dev.br/) e [Firebase](https://eita-quiz.web.app/). Quem conduz usa qualquer conta Google; os participantes entram por código de sala, sem cadastro próprio.
@@ -15,7 +23,7 @@ Quiz cooperativo de batalha contra um chefão, para aulas, cursos, palestras, tr
 **Fase de testes abertos.** Qualquer pessoa pode usar o Eita! gratuitamente pelos endereços oficiais. Telas, regras e funcionalidades ainda podem mudar.
 
 - Jogar: [eita.drmarionascimento.com.br](https://eita.drmarionascimento.com.br/) · também em [eita.dragongames.dev.br](https://eita.dragongames.dev.br/) e [eita-quiz.web.app](https://eita-quiz.web.app/)
-- Manual de uso (PDF): [Eita-Manual-de-Uso-v1.3.pdf](https://eita.drmarionascimento.com.br/assets/manual/Eita-Manual-de-Uso-v1.3.pdf)
+- Manual de uso (PDF): [Eita-Manual-de-Uso-v1.5.pdf](https://eita.drmarionascimento.com.br/assets/manual/Eita-Manual-de-Uso-v1.5.pdf)
 - Planilha-modelo de perguntas: [eita-modelo-perguntas.xlsx](https://eita.drmarionascimento.com.br/assets/eita-modelo-perguntas.xlsx)
 - Sugestões e problemas: srzrn15m3@mozmail.com
 
@@ -41,6 +49,7 @@ Mário César Nascimento estuda **Game Design e desenvolvimento de jogos**. Este
 | `index.html` | Tela principal (quem conduz a partida) |
 | `aluno.html` / `student.js` | Entrada e respostas dos participantes |
 | `app.js` | Regras da batalha, meta de acertos e controles |
+| `mapa-final.js` / `mapa-final.css` | Resumo coletivo da batalha, barras por rodada e radar quando houver temas suficientes |
 | `online.js` / `cloud.js` | Sala online (Firebase), retomada da sala e encerramento com exclusão dos dados |
 | `planilha.js` | Importação da planilha, temas e banco da sessão |
 | `ensaio.js` | Ensaio com participantes simulados |
@@ -59,7 +68,6 @@ Arquivos com o sufixo `_SUBSTITUIDO_<data>` são versões anteriores guardadas n
 
 ## Próximos passos
 
-- Relatório da partida para quem conduz (quem errou o quê), sem guardar dado além da sessão.
 - Novos chefões, criaturas fantasiosas de criação própria.
 
 ## Dragon Games

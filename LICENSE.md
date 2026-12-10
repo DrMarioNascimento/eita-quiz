@@ -4,7 +4,7 @@ Copyright © 2026 Mário César Nascimento. Todos os direitos reservados.
 
 ## Titularidade
 
-O projeto **Eita! — Um Quiz em Aliança**, incluindo código, interface, regras de batalha, chefões e seus efeitos, banco de demonstração, textos, manual e demais componentes originais, é criação de **Mário César Nascimento**.
+O projeto **Eita! — Um Quiz em Aliança**, incluindo código, interface, regras de batalha, chefões e seus efeitos, banco de demonstração, textos, manual, interface do mapa final e demais componentes originais, é criação de **Mário César Nascimento**.
 
 A visibilidade pública do repositório ou do site não cede, transfere nem abandona direitos. Repositório público não é licença aberta.
 
@@ -38,7 +38,8 @@ Sugestões e relatos de problemas: srzrn15m3@mozmail.com
 
 - As perguntas da planilha pertencem a quem as criou. O Eita! as lê no navegador de quem conduz a partida e não as envia nem guarda em servidor.
 - Quem conduz a partida é responsável pelo conteúdo das perguntas que usa, inclusive por direitos de terceiros sobre textos e imagens citados.
-- Durante uma sala, o servidor guarda só o necessário para o jogo funcionar: o nome digitado e o animal escolhido por cada participante e as respostas de cada rodada. Esses dados são apagados quando quem conduz encerra a sala. Se a sala ficar aberta (por exemplo, a aba foi fechada sem encerrar), ela é apagada na próxima vez que a mesma pessoa abrir o Eita! no mesmo navegador. Por isso, recomenda-se sempre encerrar a sala ao terminar. O Eita! não gera relatórios, não guarda notas e não cria contas para participantes.
+- Durante uma sala, o servidor guarda só o necessário para o jogo funcionar: o nome digitado e o animal escolhido por cada participante e as respostas de cada rodada. Esses dados são apagados quando quem conduz encerra a sala. Se a sala ficar aberta (por exemplo, a aba foi fechada sem encerrar), ela é apagada na próxima vez que a mesma pessoa abrir o Eita! no mesmo navegador. Por isso, recomenda-se sempre encerrar a sala ao terminar. O Eita! não guarda notas nem cria contas para participantes.
+- O **Mapa final da batalha** exibe apenas totais coletivos de acertos, erros e ausência de resposta. Ele não exibe nomes ou notas individuais, não oferece exportação e não cria histórico. O mapa só existe na memória da aba de quem conduz e não adiciona armazenamento de dados no servidor.
 - Recomenda-se que os participantes usem primeiro nome ou apelido.
 
 ## Componentes de terceiros
@@ -59,7 +60,7 @@ O Eita! é oferecido no estado em que se encontra, sem garantia de funcionamento
 **Projeto:** Eita! — Um Quiz em Aliança  
 **País:** Brasil  
 **Ano:** 2026  
-**Versão desta licença:** 20 de outubro de 2026 — abertura dos testes públicos
+**Versão desta licença:** 10 de dezembro de 2026 — revisão descritiva do mapa final; permissões e restrições preservadas
 
 Portal do autor: https://www.drmarionascimento.com.br/ · Catálogo: https://dragongames.dev.br/
 
