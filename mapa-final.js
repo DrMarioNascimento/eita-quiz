@@ -63,7 +63,7 @@
   const segmentos=[['acerto',r.acertos],['erro',r.erros],['falta',r.semResposta]];
   const barra=r.elegiveis?'<div class="mapa-trilho" aria-hidden="true">'+segmentos.map(([tipo,n])=>'<span class="mapa-'+tipo+'" style="width:'+pct(n,r.elegiveis)+'%"></span>').join('')+
    '<i class="mapa-meta" style="left:'+pct(r.meta,r.elegiveis)+'%"></i></div>':'';
-  return '<details class="mapa-rodada"><summary><span class="mapa-rotulo"><strong>'+nome+'</strong><span>'+esc(r.tema||'Sem tema')+'</span></span>'+barra+
+  return '<details class="mapa-rodada"><summary><span class="mapa-rotulo"><strong>'+nome+'</strong><span>'+esc(/^sem tema$/i.test(r.tema)?'':r.tema)+'</span></span>'+barra+
    '<span class="mapa-numeros">'+(r.elegiveis?r.acertos+'/'+r.elegiveis+' acertos · meta '+r.meta+' · '+(bateu?'atingida':'não atingida'):'Sem participantes elegíveis')+'</span></summary>'+
    '<section class="mapa-revisao"><p><strong>'+esc(r.enunciado)+'</strong></p>'+
    '<p>'+r.acertos+' '+(r.acertos===1?'acerto':'acertos')+' · '+r.erros+' '+(r.erros===1?'erro':'erros')+' · '+r.semResposta+' sem resposta</p>'+
@@ -73,7 +73,7 @@
  function montagem(rodadas,{venceu,ensaio}){
   const avaliadas=rodadas.filter(x=>x.elegiveis>0);
   const metas=avaliadas.filter(x=>x.acertos>=x.meta).length;
-  return '<p class="mapa-resultado"><strong>'+(venceu?'Vitória':'Fim da batalha')+'</strong> · '+(avaliadas.length?metas+' de '+avaliadas.length+' perguntas atingiram a meta.':'Sem perguntas com participantes elegíveis.')+(ensaio?' <span>Ensaio com respostas simuladas.</span>':'')+'</p>'+
+  return '<p class="mapa-resultado"><strong>'+(venceu?'Vitória':'Fim da batalha')+'</strong> · '+(avaliadas.length===1?(metas?'A pergunta atingiu a meta.':'A pergunta não atingiu a meta.'):avaliadas.length?metas+' de '+avaliadas.length+' perguntas atingiram a meta.':'Sem perguntas com participantes elegíveis.')+(ensaio?' <span>Ensaio com respostas simuladas.</span>':'')+'</p>'+
    '<p class="mapa-nota">A marca branca indica a meta de cada rodada. Abra uma pergunta para ver as alternativas e a explicação.</p>'+
    '<div class="mapa-legenda"><span class="mapa-acerto">Acertos</span><span class="mapa-erro">Erros</span><span class="mapa-falta">Sem resposta</span></div>'+
    '<div class="mapa-rodadas">'+rodadas.map(barras).join('')+'</div>'+radar(temasParaRadar(rodadas));

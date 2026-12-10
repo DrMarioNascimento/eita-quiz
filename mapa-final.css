@@ -8,8 +8,8 @@
 }
 #mapaFinal::backdrop{background:#080a12c9}
 #mapaFinal>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#mapaFinal h2{margin:0;font-size:clamp(20px,4vw,32px);text-transform:none}
-#mapaFinal #fecharMapaFinal{min-height:44px;flex:none}
+#mapaFinal h2{flex:1;min-width:0;margin:0;font-size:clamp(20px,4vw,32px);text-transform:none}
+#mapaFinal #fecharMapaFinal{min-height:44px;flex:0 0 auto;width:auto;max-width:42%;padding:8px 14px;white-space:nowrap}
 #mapaFinal p,#mapaFinal li{line-height:1.45;overflow-wrap:anywhere}
 #mapaFinal .mapa-resultado{margin:12px 0;font-size:1.1rem}
 #mapaFinal .mapa-resultado span,#mapaFinal .mapa-nota,#mapaFinal .mapa-fonte{color:#c9cce0}
