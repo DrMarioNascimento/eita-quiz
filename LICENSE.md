@@ -2,6 +2,13 @@
 
 Copyright © 2026 Mário César Nascimento. Todos os direitos reservados.
 
+
+## Identidade editorial — 14 de dezembro de 2026
+
+**Studio Dragon Games** — jogo independente, sem o selo Universo MOSAICO. **Criação e Desenvolvimento:** Prof. Mário César Nascimento, PhD.
+
+Esta identificação é exclusivamente editorial. Permanecem os titulares, o escopo, as autorizações, as restrições e os créditos de terceiros definidos neste documento. A marca do estúdio não constitui, por si, nova titularidade ou cessão de direitos.
+
 ## Titularidade
 
 O projeto **Eita! — Um Quiz em Aliança**, incluindo código, interface, regras de batalha, chefões e seus efeitos, banco de demonstração, textos, manual, interface do mapa final e demais componentes originais, é criação de **Mário César Nascimento**.

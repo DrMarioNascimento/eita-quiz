@@ -1,5 +1,9 @@
 # Eita! — Um Quiz em Aliança
 
+## Identidade — 14/12/2026
+
+**Studio Dragon Games** — jogo independente, sem o selo Universo MOSAICO. **Criação e Desenvolvimento:** Prof. Mário César Nascimento, PhD.
+
 ## Novidade — 10 de dezembro de 2026
 
 O **Mapa final da batalha** está disponível na tela principal após vitória ou derrota. Clique em **Ver mapa final** antes de reiniciar, fechar a sala ou sair da página.
