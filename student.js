@@ -1,6 +1,8 @@
 import {db,identify,doc,setDoc,getDoc,onSnapshot,serverTimestamp} from './cloud.js';
 const el=id=>document.getElementById(id);
 let emoji='tigre',uid,room,state,answeredRound=-1,joinedName,joined=false,unsub=null,timer=null,pendingAnswer=null,answerChoice=null;
+let diferenca=0;
+const agora=()=>Date.now()+diferenca;
 const animals=window.EITA_ANIMALS;
 animals.forEach(animal=>{const b=document.createElement('button');b.type='button';b.append(window.eitaAnimalIcon(animal.id));b.setAttribute('aria-label',animal.label);b.setAttribute('aria-pressed',String(animal.id===emoji));b.onclick=()=>{emoji=animal.id;el('emojis').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));};el('emojis').append(b);});
 el('code').value=new URLSearchParams(location.search).get('sala')||'';
@@ -29,13 +31,25 @@ el('joinOnline').onclick=async()=>{
  el('joinOnline').disabled=true;message('Conectando à sala…');
  try{
   uid=await identify();room=doc(db,'rooms',code);
+  const chaveRelogio='eita-hora:'+code+':'+uid;
+  diferenca=0;
+  try{diferenca=Number(sessionStorage.getItem(chaveRelogio))||0;}catch{}
   const snapshot=await listen();
   if(!snapshot.exists())throw new Error('Sala não encontrada.');
-  if(state.status==='closed'||state.expiresAt.toMillis()<=Date.now())throw new Error('Esta sala foi encerrada.');
+  if(state.status==='closed'||state.expiresAt.toMillis()<=agora())throw new Error('Esta sala foi encerrada.');
   const existing=await getDoc(doc(room,'members',uid));
   if(!existing.exists()){
    if(state.status!=='waiting')throw new Error('A sala já começou ou foi encerrada.');
-   await setDoc(doc(room,'members',uid),{name,emoji,joinedAt:serverTimestamp(),expiresAt:state.expiresAt});
+   const membro=doc(room,'members',uid), antes=Date.now();
+   await setDoc(membro,{name,emoji,joinedAt:serverTimestamp(),expiresAt:state.expiresAt});
+   const depois=Date.now();
+   try{
+    const instante=(await getDoc(membro)).data()?.joinedAt?.toMillis?.();
+    if(instante&&depois-antes<10000){
+     diferenca=Math.round(instante-(antes+depois)/2);
+     sessionStorage.setItem(chaveRelogio,String(diferenca));
+    }
+   }catch{}
   }
   joinedName=existing.exists()?existing.data().name:name;
   const selectedEmoji=existing.exists()?existing.data().emoji:emoji;
@@ -46,7 +60,7 @@ el('joinOnline').onclick=async()=>{
   render();startTimer();
  }catch(error){disconnect();message(error.message);el('joinOnline').disabled=false;}
 };
-function expired(){return state?.status==='question'&&!state.paused&&state.deadline.toMillis()<=Date.now();}
+function expired(){return state?.status==='question'&&!state.paused&&state.deadline.toMillis()<=agora();}
 function render(){
  el('studentAnswers').replaceChildren();el('studentResult').textContent='';el('returnToJoin').hidden=true;
  const group=state.groups?.find(g=>g.members.includes(joinedName+' · '+uid.slice(0,4)));
@@ -86,7 +100,7 @@ async function submit(choice){
 }
 function updateTimer(){
  if(!state)return;
- const text=state.status==='question'?(state.paused?'Pausado':Math.max(0,Math.ceil((state.deadline.toMillis()-Date.now())/1000))+' s'):'';
+ const text=state.status==='question'?(state.paused?'Pausado':Math.max(0,Math.ceil((state.deadline.toMillis()-agora())/1000))+' s'):'';
  if(el('studentTimer').textContent!==text)el('studentTimer').textContent=text;
  if(expired())el('studentAnswers').querySelectorAll('button').forEach(b=>b.disabled=true);
 }

@@ -1,6 +1,8 @@
 import {db,identifyTeacher,currentTeacher,getDoc,observeTeacher,doc,collection,updateDoc,getDocs,onSnapshot,runTransaction,serverTimestamp,Timestamp,query,where,writeBatch} from './cloud.js';
 import {questionPayload,createRoomWriter} from './room-protocol.js';
 const byId=id=>document.getElementById(id);
+let diferenca=0, ignorarReset=false, preservada=null;
+const agora=()=>Date.now()+diferenca;
 let room=null,uid=null,roster=[],round=0,unsub=null,closing=false;
 const writer=createRoomWriter((target,patch)=>window.EitaConnectionMetrics?window.EitaConnectionMetrics.measure('estado da sala',patch,()=>updateDoc(target,patch)):updateDoc(target,patch));
 function publish(patch){
@@ -22,7 +24,7 @@ function openRoomQr(){
 const api={active:false,
  async begin(q,squads,mode){
    const nextRound=++round;
-   await publish(()=>questionPayload(q,squads,mode,roster,nextRound,Timestamp.fromMillis(Date.now()+q.time*1000)));
+   await publish(()=>questionPayload(q,squads,mode,roster,nextRound,Timestamp.fromMillis(agora()+q.time*1000)));
  },
  async finish(){
    await publish({status:'resolving',paused:false,question:null});
@@ -31,8 +33,8 @@ const api={active:false,
    const answers=new Map();result.forEach(answer=>{const data=answer.data(),name=byUid.get(data.uid);if(name)answers.set(name,data.choice);});return answers;
  },
  result(result){if(room)publish({status:result.bossLife<=0||result.teamLife<=0?'ended':'result',question:null,result}).catch(report);},
- pause(paused,remaining){if(room)publish({paused,deadline:Timestamp.fromMillis(Date.now()+remaining*1000)}).catch(report);},
- reset(){if(room)publish({status:'waiting',paused:false,result:null,question:null,participants:[]}).catch(report);}
+ pause(paused,remaining){if(room)publish({paused,deadline:Timestamp.fromMillis(agora()+remaining*1000)}).catch(report);},
+ reset(){if(room&&!ignorarReset)publish({status:'waiting',paused:false,result:null,question:null,participants:[]}).catch(report);}
 };
 window.eitaOnline=api;
 // 20/10/2026: liga a tela à sala (nova ou retomada depois de recarregar a página).
@@ -46,7 +48,7 @@ function pendentes(){try{return JSON.parse(localStorage.getItem(PENDENTES)||'[]'
 function marcar(code){try{const l=pendentes();if(!l.includes(code))l.push(code);localStorage.setItem(PENDENTES,JSON.stringify(l.slice(-20)));}catch(e){}}
 function desmarcar(code){try{localStorage.setItem(PENDENTES,JSON.stringify(pendentes().filter(c=>c!==code)));}catch(e){}}
 async function faxina(){
-  const lista=pendentes().filter(c=>!room||c!==room.id);if(!lista.length)return;
+  const lista=pendentes().filter(c=>c!==preservada&&(!room||c!==room.id));if(!lista.length)return;
   let me=null;try{me=await currentTeacher();}catch(e){}
   if(!me)return;
   let apagadas=0;
@@ -63,7 +65,11 @@ async function faxina(){
   if(apagadas&&!room)notice(apagadas===1?'Os dados de uma sala que tinha ficado aberta foram apagados.':'Os dados de '+apagadas+' salas que tinham ficado abertas foram apagados.');
 }
 function attach(retomada,lastRound=0){
-  closing=false;window.EitaConnectionMetrics?.reset();api.active=true;round=lastRound;window.eitaGame.reset();
+  closing=false;window.EitaConnectionMetrics?.reset();api.active=true;round=lastRound;
+  // Uma sala nova ou retomada já está em espera. Um segundo reset poderia
+  // sobrescrever a primeira questão aberta por outra aba.
+  ignorarReset=true;
+  try{window.eitaGame.reset();}finally{ignorarReset=false;}
   try{sessionStorage.setItem(SALA,room.id);}catch(e){}
   marcar(room.id);
   byId('createRoom').disabled=true;
@@ -82,6 +88,30 @@ function attach(retomada,lastRound=0){
    byId('roomRoster').textContent=members.length+' participante(s) na sala';byId('qrRoster').textContent=byId('roomRoster').textContent;
   },report);
 }
+// A planilha, o gabarito e o estado privado do combate são locais.
+// Reabrir uma sala com combate já iniciado exige uma decisão do condutor.
+async function prepararRetomada(candidate, d, me){
+  if(d.status!=='waiting'&&!window.confirm('A sala '+candidate.id+' tem uma batalha iniciada. Reiniciar a batalha mantendo os participantes? O progresso e o placar anteriores não serão retomados. Cancele para manter a sala intacta.'))return false;
+  const antes=Date.now();
+  const ok=await runTransaction(db,async tx=>{
+    const atual=(await tx.get(candidate)).data();
+    if(!atual||atual.owner!==me||atual.status!==d.status||atual.round!==d.round||
+       atual.paused!==d.paused||atual.deadline.toMillis()!==d.deadline.toMillis())return false;
+    tx.update(candidate,{status:'waiting',paused:false,question:null,result:null,participants:[],groups:[],deadline:serverTimestamp()});
+    return true;
+  });
+  if(!ok)return false;
+  await calibrar(candidate,'deadline',antes);
+  return true;
+}
+async function calibrar(ref,campo,antes){
+  const depois=Date.now();
+  try{
+    const d=(await getDoc(ref)).data();
+    const ms=d?.[campo]?.toMillis?.();
+    if(ms&&d.status==='waiting'&&depois-antes<10000)diferenca=Math.round(ms-(antes+depois)/2);
+  }catch(e){console.warn('Relógio da sala sem amostra confirmada.',e);}
+}
 async function resume(){
   let code=null;try{code=sessionStorage.getItem(SALA);}catch(e){}
   if(!code||room)return;
@@ -90,6 +120,12 @@ async function resume(){
    const candidate=doc(db,'rooms',code),snap=await getDoc(candidate);
    const d=snap.exists()?snap.data():null;
    if(!d||d.owner!==me||d.status==='closed'||d.expiresAt.toMillis()<Date.now()){sessionStorage.removeItem(SALA);return;}
+   preservada=code;
+   if(!(await prepararRetomada(candidate,d,me))){
+    notice('Sala '+code+' preservada. Nenhuma batalha foi reiniciada. Recarregue para voltar ou abra uma nova sala.');
+    return;
+   }
+   preservada=null;
    uid=me;room=candidate;attach(true,d.round);
   }catch(e){console.error(e);}
 }
@@ -101,7 +137,8 @@ byId('createRoom').onclick=async()=>{
   notice('Criando sala…');
   for(let attempt=0;attempt<5;attempt++){
    const bytes=crypto.getRandomValues(new Uint32Array(1));const code=String(100000+bytes[0]%900000);const candidate=doc(db,'rooms',code);
-   try{await runTransaction(db,async tx=>{const existing=await tx.get(candidate);if(existing.exists())throw new Error('collision');tx.set(candidate,{owner:uid,status:'waiting',round:0,question:null,result:null,paused:false,deadline:Timestamp.now(),createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+86400000),participants:[],groups:[],mode:'individual'});});room=candidate;break;}catch(e){if(e.message!=='collision')throw e;}
+   const antes=Date.now();
+   try{await runTransaction(db,async tx=>{const existing=await tx.get(candidate);if(existing.exists())throw new Error('collision');tx.set(candidate,{owner:uid,status:'waiting',round:0,question:null,result:null,paused:false,deadline:Timestamp.now(),createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+86400000),participants:[],groups:[],mode:'individual'});});await calibrar(candidate,'createdAt',antes);room=candidate;break;}catch(e){if(e.message!=='collision')throw e;}
   }
   if(!room)throw new Error('Não foi possível gerar código');
   attach(false);
