@@ -1,8 +1,12 @@
-import {db,identifyTeacher,currentTeacher,getDoc,observeTeacher,doc,collection,updateDoc,getDocs,onSnapshot,runTransaction,serverTimestamp,Timestamp,query,where,writeBatch} from './cloud.js';
+import {db,identifyTeacher,currentTeacher,getDocFromServer,observeTeacher,doc,collection,updateDoc,getDocs,onSnapshot,runTransaction,serverTimestamp,Timestamp,query,where} from './cloud.js?v=atividade1';
 import {questionPayload,createRoomWriter} from './room-protocol.js';
+import * as fs from './cloud.js?v=atividade1';
+import {roomCleanup} from './room-cleanup.js';
+const cleanup=roomCleanup(fs,db);
+let stopWatch,expiry;
 const byId=id=>document.getElementById(id);
 let room=null,uid=null,roster=[],round=0,unsub=null,closing=false;
-const writer=createRoomWriter((target,patch)=>window.EitaConnectionMetrics?window.EitaConnectionMetrics.measure('estado da sala',patch,()=>updateDoc(target,patch)):updateDoc(target,patch));
+const writer=createRoomWriter((target,data)=>{const patch={...data,activityAt:serverTimestamp()};return window.EitaConnectionMetrics?window.EitaConnectionMetrics.measure('estado da sala',patch,()=>updateDoc(target,patch)):updateDoc(target,patch);});
 function publish(patch){
  const target=room;
  if(!target||closing)return Promise.resolve();
@@ -37,35 +41,14 @@ const api={active:false,
 window.eitaOnline=api;
 // 20/10/2026: liga a tela à sala (nova ou retomada depois de recarregar a página).
 const SALA='eita-sala-sessao';
-// 20/10/2026: sem plano pago não há exclusão automática no servidor (TTL). Por isso, este navegador lembra
-// as salas que abriu e ainda não apagou; se uma ficar aberta (aba fechada, internet caiu), ela é apagada
-// na próxima vez que a mesma pessoa abrir o Eita! aqui (se tiver sido encerrada ou aberta há mais de 6 h).
-// Guarda só o código da sala, nada dos participantes.
-const PENDENTES='eita-salas-pendentes';
-function pendentes(){try{return JSON.parse(localStorage.getItem(PENDENTES)||'[]').filter(c=>/^\d{6}$/.test(c));}catch(e){return [];}}
-function marcar(code){try{const l=pendentes();if(!l.includes(code))l.push(code);localStorage.setItem(PENDENTES,JSON.stringify(l.slice(-20)));}catch(e){}}
-function desmarcar(code){try{localStorage.setItem(PENDENTES,JSON.stringify(pendentes().filter(c=>c!==code)));}catch(e){}}
-async function faxina(){
-  const lista=pendentes().filter(c=>!room||c!==room.id);if(!lista.length)return;
-  let me=null;try{me=await currentTeacher();}catch(e){}
-  if(!me)return;
-  let apagadas=0;
-  for(const code of lista){
-   try{
-    const alvo=doc(db,'rooms',code),snap=await getDoc(alvo);
-    if(!snap.exists()||snap.data().owner!==me){desmarcar(code);continue;}
-    const d=snap.data(),idade=Date.now()-(d.createdAt?.toMillis?.()||0);
-    // só apaga sala encerrada ou aberta há mais de 6 h: uma sala em uso em outra aba fica intacta
-    if(d.status!=='closed'&&idade<6*3600e3)continue;
-    await wipeRoom(alvo);apagadas++;desmarcar(code);
-   }catch(e){console.error('Faxina da sala '+code,e);}
-  }
-  if(apagadas&&!room)notice(apagadas===1?'Os dados de uma sala que tinha ficado aberta foram apagados.':'Os dados de '+apagadas+' salas que tinham ficado abertas foram apagados.');
+async function faxina(me){
+ try{await cleanup.sweep(me,room?.id);}
+ catch(e){console.warn('Limpeza pendente para o próximo acesso.',e.code);}
 }
 function attach(retomada,lastRound=0){
   closing=false;window.EitaConnectionMetrics?.reset();api.active=true;round=lastRound;window.eitaGame.reset();
   try{sessionStorage.setItem(SALA,room.id);}catch(e){}
-  marcar(room.id);
+  stopWatch?.();stopWatch=cleanup.watch(room,uid,expiry);
   byId('createRoom').disabled=true;
   byId('roomDetails').hidden=false;byId('roomCode').textContent='Código: '+room.id;
   // mesmo endereço de quem conduz (eita.drmarionascimento.com.br ou eita-quiz.web.app)
@@ -83,14 +66,17 @@ function attach(retomada,lastRound=0){
   },report);
 }
 async function resume(){
+  const me=await currentTeacher();if(!me)return;
+  await faxina(me);
   let code=null;try{code=sessionStorage.getItem(SALA);}catch(e){}
   if(!code||room)return;
   try{
-   const me=await currentTeacher();if(!me){sessionStorage.removeItem(SALA);return;}
-   const candidate=doc(db,'rooms',code),snap=await getDoc(candidate);
+
+   const candidate=doc(db,'rooms',code),snap=await getDocFromServer(candidate);
    const d=snap.exists()?snap.data():null;
-   if(!d||d.owner!==me||d.status==='closed'||d.expiresAt.toMillis()<Date.now()){sessionStorage.removeItem(SALA);return;}
-   uid=me;room=candidate;attach(true,d.round);
+   if(!d||d.cleanupAt||d.owner!==me||d.status==='closed'||d.expiresAt.toMillis()<Date.now()){sessionStorage.removeItem(SALA);return;}
+   if(room)return;
+   uid=me;expiry=d.expiresAt;room=candidate;attach(true,d.round);
   }catch(e){console.error(e);}
 }
 byId('createRoom').onclick=async()=>{
@@ -98,36 +84,29 @@ byId('createRoom').onclick=async()=>{
  byId('createRoom').disabled=true;notice('Entrando com Google…');
  try{
   uid=await identifyTeacher();
+  await initial; if(room)return;
+  await faxina(uid);
   notice('Criando sala…');
+  expiry=Timestamp.fromMillis(Date.now()+86400000);
   for(let attempt=0;attempt<5;attempt++){
    const bytes=crypto.getRandomValues(new Uint32Array(1));const code=String(100000+bytes[0]%900000);const candidate=doc(db,'rooms',code);
-   try{await runTransaction(db,async tx=>{const existing=await tx.get(candidate);if(existing.exists())throw new Error('collision');tx.set(candidate,{owner:uid,status:'waiting',round:0,question:null,result:null,paused:false,deadline:Timestamp.now(),createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+86400000),participants:[],groups:[],mode:'individual'});});room=candidate;break;}catch(e){if(e.message!=='collision')throw e;}
+   try{await runTransaction(db,async tx=>{const existing=await tx.get(candidate);if(existing.exists())throw new Error('collision');tx.set(candidate,{owner:uid,status:'waiting',round:0,question:null,result:null,paused:false,deadline:Timestamp.now(),createdAt:serverTimestamp(),expiresAt:expiry,activityAt:serverTimestamp(),participants:[],groups:[],mode:'individual'});});room=candidate;break;}catch(e){if(e.message!=='collision')throw e;}
   }
   if(!room)throw new Error('Não foi possível gerar código');
   attach(false);
-  faxina();
+
  }catch(e){report(e);byId('createRoom').disabled=false;}
 };
 byId('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText(byId('roomLink').href);notice('Link copiado!');}catch(e){notice('Copie o endereço do link dos participantes.');}};
-// 20/10/2026: encerrar apaga tudo da sessão no servidor (respostas, participantes e a sala).
-// Se a sala for abandonada sem encerrar, a faxina acima a apaga quando a mesma pessoa voltar a abrir o Eita! neste navegador.
-async function wipeRoom(target){
- for(const name of ['answers','members']){
-  const docs=(await getDocs(collection(target,name))).docs;
-  for(let i=0;i<docs.length;i+=400){const batch=writeBatch(db);docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));await batch.commit();}
- }
- const batch=writeBatch(db);batch.delete(target);await batch.commit();
-}
 byId('closeRoom').onclick=async()=>{
  const target=room;if(!target)return;
  byId('closeRoom').disabled=true;notice('Encerrando e apagando os dados da sala…');
- closing=true;api.active=false;window.eitaGame.reset();
+ stopWatch?.();closing=true;api.active=false;window.eitaGame.reset();
  unsub?.();unsub=null;try{sessionStorage.removeItem(SALA);}catch(e){}
- try{await writer.flush();await wipeRoom(target);desmarcar(target.id);notice('Sala encerrada. Nenhum dado dos participantes ficou guardado.');}
+ try{await writer.flush();await cleanup.close(target,uid,expiry);notice('Sala encerrada. Nenhum dado dos participantes ficou guardado.');}
  catch(e){
   console.error(e);
-  try{await updateDoc(target,{status:'closed',question:null,result:null,groups:[],participants:[]});}catch(_){}
-  notice('Sala encerrada, mas os dados não puderam ser apagados agora (confira a internet). Eles serão apagados na próxima vez que você abrir o Eita! neste navegador.');
+  notice('Não foi possível confirmar a limpeza. Ao voltar com a mesma conta, salas fechadas ou inativas há mais de uma hora serão verificadas de novo.');
  }
  room=null;api.active=false;roster=[];window.eitaGame.setRoster([]);document.querySelector('header small').textContent='Abra uma sala para começar';byId('roomDetails').hidden=true;byId('createRoom').disabled=false;byId('closeRoom').disabled=false;
 };
@@ -141,4 +120,4 @@ observeTeacher(authorized=>{
  byId('edit').disabled=!authorized||window.eitaGame.isLocked();
  if(!authorized)byId('editor').close();
 });
-resume().then(faxina);
+const initial=resume().catch(report);

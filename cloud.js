@@ -4,7 +4,7 @@ import {getFirestore} from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-f
 import {firebaseConfig} from './firebase-config.js';
 export const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 export async function identify(){await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser.uid;}
-export {doc,collection,setDoc,updateDoc,getDoc,getDocs,onSnapshot,runTransaction,serverTimestamp,Timestamp,query,where,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js';
+export {doc,collection,setDoc,updateDoc,getDoc,getDocs,getDocFromServer,getDocsFromServer,limit,orderBy,startAfter,deleteField,onSnapshot,runTransaction,serverTimestamp,Timestamp,query,where,deleteDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js';
 
 // Chamado diretamente no gesto do professor, antes de qualquer await.
 // 20/10/2026: testes públicos — qualquer conta Google abre sala (não há mais lista de mestres).

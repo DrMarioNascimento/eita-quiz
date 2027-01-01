@@ -1,5 +1,6 @@
-import {db,identify,doc,setDoc,getDoc,onSnapshot,serverTimestamp} from './cloud.js';
+import {db,identify,doc,setDoc,updateDoc,getDoc,onSnapshot,serverTimestamp} from './cloud.js?v=atividade1';
 const el=id=>document.getElementById(id);
+let nextPulse=0;
 let emoji='tigre',uid,room,state,answeredRound=-1,joinedName,joined=false,unsub=null,timer=null,pendingAnswer=null,answerChoice=null;
 const animals=window.EITA_ANIMALS;
 animals.forEach(animal=>{const b=document.createElement('button');b.type='button';b.append(window.eitaAnimalIcon(animal.id));b.setAttribute('aria-label',animal.label);b.setAttribute('aria-pressed',String(animal.id===emoji));b.onclick=()=>{emoji=animal.id;el('emojis').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));};el('emojis').append(b);});
@@ -31,7 +32,7 @@ el('joinOnline').onclick=async()=>{
   uid=await identify();room=doc(db,'rooms',code);
   const snapshot=await listen();
   if(!snapshot.exists())throw new Error('Sala não encontrada.');
-  if(state.status==='closed'||state.expiresAt.toMillis()<=Date.now())throw new Error('Esta sala foi encerrada.');
+  if(state.cleanupAt||state.status==='closed'||state.expiresAt.toMillis()<=Date.now())throw new Error('Esta sala foi encerrada.');
   const existing=await getDoc(doc(room,'members',uid));
   if(!existing.exists()){
    if(state.status!=='waiting')throw new Error('A sala já começou ou foi encerrada.');
@@ -39,6 +40,7 @@ el('joinOnline').onclick=async()=>{
   }
   joinedName=existing.exists()?existing.data().name:name;
   const selectedEmoji=existing.exists()?existing.data().emoji:emoji;
+  nextPulse=existing.exists()?0:Date.now()+300000;
   joined=true;answeredRound=-1;answerChoice=null;pendingAnswer=null;
   el('joinPanel').hidden=true;el('playPanel').hidden=false;
   el('identity').replaceChildren(window.eitaAnimalIcon(selectedEmoji),document.createTextNode(' '+joinedName));
@@ -86,6 +88,10 @@ async function submit(choice){
 }
 function updateTimer(){
  if(!state)return;
+ if(joined&&state.status!=='closed'&&!state.cleanupAt&&Date.now()>=nextPulse){
+  nextPulse=Date.now()+300000;
+  updateDoc(doc(room,'members',uid),{lastSeen:serverTimestamp()}).catch(()=>{});
+ }
  const text=state.status==='question'?(state.paused?'Pausado':Math.max(0,Math.ceil((state.deadline.toMillis()-Date.now())/1000))+' s'):'';
  if(el('studentTimer').textContent!==text)el('studentTimer').textContent=text;
  if(expired())el('studentAnswers').querySelectorAll('button').forEach(b=>b.disabled=true);

@@ -42,7 +42,7 @@ Quiz cooperativo de batalha contra um chefão, para aulas, cursos, palestras, tr
 5. **Ensaio:** dá para experimentar sozinho, com participantes simulados, sem abrir sala.
 6. **Batalha:** se o grupo bate a meta de acertos, golpeia o chefão; se não, o chefão ataca. Metas: Fácil (40%), Normal (mais da metade), Desafio (60%) e Difícil (80%). Morte súbita se os dois lados continuarem de pé.
 7. **Modos:** individual cooperativo, esquadrões com vida compartilhada e esquadrões com vida por esquadrão.
-8. **Privacidade:** ao encerrar a sala, nomes, animais e respostas são apagados do servidor. Uma sala que ficou aberta é apagada na próxima vez que a mesma pessoa abrir o Eita! no mesmo navegador (se foi aberta há mais de 6 horas). O projeto está no plano gratuito do Firebase, que não permite exclusão automática por TTL; o campo `expiresAt` continua gravado para quando houver plano pago.
+8. **Privacidade**. Encerrar apaga nomes, animais e respostas. No próximo acesso de quem conduz, inclusive em outro aparelho com a mesma conta, o Eita! verifica as salas dessa pessoa. A limpeza automática só começa após mais de uma hora sem ação ou sinal de presença. Não exige serviço agendado nem alteração de plano.
 
 Mário César Nascimento estuda **Game Design e desenvolvimento de jogos**. Este projeto acompanha esse percurso de formação e experimentação.
 
